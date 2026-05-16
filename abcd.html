@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>HR Nexus Enterprise | Complete Working HR Dashboard</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        :root {
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-color: #e2e8f0;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --card-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --card-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        body {
+            background: var(--bg-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: var(--transition);
+        }
+
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .login-card {
+            background: var(--bg-secondary);
+            border-radius: 32px;
+            padding: 2.5rem;
+            width: 420px;
+            max-width: 90%;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            animation: fadeInUp 0.5s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dashboard-app {
+            max-width: 1600px;
+            width: 100%;
+            background: var(--bg-secondary);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .top-bar {
+            background: var(--bg-secondary);
+            padding: 16px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .theme-toggle {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+            color: var(--text-primary);
+        }
+
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            background: var(--bg-secondary);
+            padding: 8px 24px 0;
+            gap: 4px;
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 12px 12px 0 0;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            background: var(--bg-primary);
+            color: var(--accent);
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom: 3px solid var(--accent);
+            background: var(--bg-primary);
+        }
+
+        .search-bar {
+            background: var(--bg-secondary);
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 40px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-excel {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+
+        .btn-pdf {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+            margin-bottom: 20px;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        th {
+            background: var(--bg-primary);
+            font-weight: 600;
+        }
+
+        .btn-sm {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 40px;
+            cursor: pointer;
+            margin: 0 3px;
+            transition: var(--transition);
+            color: var(--text-primary);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            border: none;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            border: none;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            border: none;
+        }
+
+        .form-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .form-flex input, .form-flex select {
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 40px;
+            flex: 1 1 180px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        h3 {
+            margin-bottom: 18px;
+            color: var(--text-primary);
+        }
+
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 40px;
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .content-pane {
+            padding: 28px;
+            display: none;
+        }
+
+        .content-pane.active-pane {
+            display: block;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            margin-right: 8px;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        @media (max-width: 768px) {
+            .tabs { padding: 8px 12px; }
+            .tab-btn { padding: 8px 12px; font-size: 0.8rem; }
+            .content-pane { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login Overlay -->
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+        <i class="fas fa-chart-line" style="font-size: 52px; color: #3b82f6; margin-bottom: 12px;"></i>
+        <h2 style="color: var(--text-primary);">HR Nexus Enterprise</h2>
+        <p style="color: var(--text-secondary);">Complete HR Management System</p>
+        <div style="background: var(--bg-primary); border-radius: 12px; padding: 8px; margin: 16px 0;">
+            <i class="fas fa-key"></i> Demo: admin / admin123
+        </div>
+        <input type="text" id="loginUsername" class="search-input" placeholder="Username">
+        <input type="password" id="loginPassword" class="search-input" placeholder="Password" style="margin-top: 10px;">
+        <button id="doLoginBtn" class="btn-excel" style="width:100%; margin-top:20px; background: var(--accent);">
+            <i class="fas fa-sign-in-alt"></i> Access Dashboard
+        </button>
+        <div id="loginError" style="color: var(--danger); margin-top: 12px;"></div>
+    </div>
+</div>
+
+<!-- Main Dashboard -->
+<div id="dashboardApp" class="dashboard-app" style="display: none;">
+    <div class="top-bar">
+        <div class="logo">
+            <h1 style="color: var(--text-primary);">
+                <i class="fas fa-chart-line" style="color: var(--accent);"></i> 
+                HR <span style="color: var(--accent);">Nexus</span>
+            </h1>
+        </div>
+        <div style="display: flex; gap: 12px;">
+            <button id="themeToggle" class="theme-toggle">
+                <i class="fas fa-moon"></i> <span id="themeText">Dark</span>
+            </button>
+            <button id="logoutBtnMain" class="theme-toggle" style="background: var(--danger); color: white;">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+    </div>
+
+    <div class="search-bar">
+        <input type="text" id="globalSearch" class="search-input" placeholder="🔍 Search employees, departments...">
+        <div class="export-buttons">
+            <button id="exportExcel" class="btn-excel"><i class="fas fa-file-excel"></i> Export Excel</button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="employees"><i class="fas fa-users"></i> Employees</button>
+        <button class="tab-btn" data-tab="attendance"><i class="fas fa-calendar-check"></i> Attendance</button>
+        <button class="tab-btn" data-tab="leave"><i class="fas fa-umbrella-beach"></i> Leave</button>
+        <button class="tab-btn" data-tab="payroll"><i class="fas fa-coins"></i> Payroll</button>
+        <button class="tab-btn" data-tab="performance"><i class="fas fa-chart-line"></i> Performance</button>
+        <button class="tab-btn" data-tab="reports"><i class="fas fa-chart-pie"></i> Reports</button>
+    </div>
+
+    <!-- Employees Pane -->
+    <div id="employeesPane" class="content-pane active-pane">
+        <div class="stat-card">
+            <h3><i class="fas fa-user-plus"></i> Add New Employee</h3>
+            <div class="form-flex">
+                <input type="text" id="empName" placeholder="Full Name">
+                <input type="email" id="empEmail" placeholder="Email">
+                <input type="text" id="empDepartment" placeholder="Department">
+                <button id="addEmployeeBtn" class="btn-sm btn-primary"><i class="fas fa-plus"></i> Add</button>
+            </div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead><tr><th></th><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Actions</th></tr></thead>
+                <tbody id="employeeListBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Attendance Pane -->
+    <div id="attendancePane" class="content-pane">
+        <div class="stat-card">
+            <h3><i class="fas fa-fingerprint"></i> Record Attendance</h3>
+            <div class="form-flex">
+                <select id="attEmployeeSelect"></select>
+                <input type="date" id="attDate">
+                <select id="attStatus">
+                    <option>Present</option>
+                    <option>Absent</option>
+                    <option>Late</option>
+                </select>
+                <button id="recordAttendanceBtn" class="btn-sm btn-primary"><i class="fas fa-save"></i> Record</button>
+            </div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead><tr><th>Employee</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="attendanceListBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Leave Pane -->
+    <div id="leavePane" class="content-pane">
+        <div class="stat-card">
+            <h3><i class="fas fa-plane-departure"></i> Request Leave</h3>
+            <div class="form-flex">
+                <select id="leaveEmployeeSelect"></select>
+                <input type="date" id="leaveStart">
+                <input type="date" id="leaveEnd">
+                <select id="leaveType">
+                    <option>Sick</option>
+                    <option>Vacation</option>
+                    <option>Personal</option>
+                </select>
+                <button id="applyLeaveBtn" class="btn-sm btn-primary"><i class="fas fa-paper-plane"></i> Request</button>
+            </div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead><tr><th>Employee</th><th>Start</th><th>End</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="leaveListBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Payroll Pane -->
+    <div id="payrollPane" class="content-pane">
+        <div class="stat-card">
+            <h3><i class="fas fa-money-bill-wave"></i> Manage Payroll</h3>
+            <div class="form-flex">
+                <select id="payEmployeeSelect"></select>
+                <input type="number" id="salaryAmount" placeholder="Monthly Salary ($)">
+                <input type="month" id="payMonth">
+                <button id="addPayrollBtn" class="btn-sm btn-primary"><i class="fas fa-calculator"></i> Add/Update</button>
+            </div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead><tr><th>Employee</th><th>Month</th><th>Salary ($)</th><th>Actions</th></tr></thead>
+                <tbody id="payrollListBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Performance Pane -->
+    <div id="performancePane" class="content-pane">
+        <div class="stat-card">
+            <h3><i class="fas fa-star"></i> Performance Review</h3>
+            <div class="form-flex">
+                <select id="perfEmployeeSelect"></select>
+                <input type="number" id="rating" placeholder="Rating 1-5" step="0.1" min="1" max="5">
+                <input type="text" id="reviewComment" placeholder="Review comment">
+                <button id="addPerfBtn" class="btn-sm btn-primary"><i class="fas fa-clipboard-list"></i> Add Review</button>
+            </div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead><tr><th>Employee</th><th>Rating</th><th>Comment</th><th>Date</th><th>Actions</th></tr></thead>
+                <tbody id="perfListBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Reports Pane -->
+    <div id="reportsPane" class="content-pane">
+        <div class="card-grid">
+            <div class="stat-card">
+                <h3><i class="fas fa-chart-bar"></i> Employees by Department</h3>
+                <canvas id="deptChart" height="200"></canvas>
+            </div>
+            <div class="stat-card">
+                <h3><i class="fas fa-chart-pie"></i> Attendance Overview</h3>
+                <canvas id="attChart" height="200"></canvas>
+            </div>
+        </div>
+        <div class="stat-card">
+            <h3><i class="fas fa-file-alt"></i> Executive Summary</h3>
+            <button id="generateReportBtn" class="btn-sm btn-primary"><i class="fas fa-chart-line"></i> Generate Report</button>
+            <div id="reportText" style="margin-top: 20px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Data Storage
+    let employees = [], attendances = [], leaves = [], payrolls = [], performances = [];
+    let deptChart = null, attChart = null;
+    let currentTheme = 'light';
+
+    // Helper Functions
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification';
+        toast.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    function saveAll() {
+        localStorage.setItem('hr_employees', JSON.stringify(employees));
+        localStorage.setItem('hr_attendance', JSON.stringify(attendances));
+        localStorage.setItem('hr_leaves', JSON.stringify(leaves));
+        localStorage.setItem('hr_payrolls', JSON.stringify(payrolls));
+        localStorage.setItem('hr_performances', JSON.stringify(performances));
+    }
+
+    function loadDemoData() {
+        employees = [
+            {id: 101, name: "Alice Johnson", email: "alice@hrdemo.com", department: "Engineering"},
+            {id: 102, name: "Bob Smith", email: "bob@hrdemo.com", department: "Marketing"},
+            {id: 103, name: "Clara Lee", email: "clara@hrdemo.com", department: "Sales"},
+            {id: 104, name: "David Kim", email: "david@hrdemo.com", department: "Engineering"}
+        ];
+        attendances = [
+            {empId: 101, date: "2026-05-10", status: "Present"},
+            {empId: 102, date: "2026-05-10", status: "Absent"},
+            {empId: 103, date: "2026-05-10", status: "Present"},
+            {empId: 101, date: "2026-05-11", status: "Present"}
+        ];
+        leaves = [
+            {id: "l1", empId: 101, start: "2026-05-15", end: "2026-05-17", type: "Vacation", status: "Approved"},
+            {id: "l2", empId: 102, start: "2026-05-20", end: "2026-05-21", type: "Sick", status: "Pending"}
+        ];
+        payrolls = [
+            {empId: 101, month: "2026-05", salary: 6500},
+            {empId: 102, month: "2026-05", salary: 4800},
+            {empId: 103, month: "2026-05", salary: 5200}
+        ];
+        performances = [
+            {empId: 101, rating: 4.5, comment: "Excellent problem solver", date: "2026-05-01"},
+            {empId: 102, rating: 3.8, comment: "Good team player", date: "2026-05-02"}
+        ];
+        saveAll();
+    }
+
+    function loadData() {
+        const stored = localStorage.getItem('hr_employees');
+        if (!stored || JSON.parse(stored).length === 0) {
+            loadDemoData();
+        } else {
+            employees = JSON.parse(stored);
+            attendances = JSON.parse(localStorage.getItem('hr_attendance') || '[]');
+            leaves = JSON.parse(localStorage.getItem('hr_leaves') || '[]');
+            payrolls = JSON.parse(localStorage.getItem('hr_payrolls') || '[]');
+            performances = JSON.parse(localStorage.getItem('hr_performances') || '[]');
+        }
+        renderAll();
+    }
+
+    function getEmpName(id) {
+        let emp = employees.find(e => e.id === id);
+        return emp ? emp.name : "Unknown";
+    }
+
+    function refreshSelectors() {
+        const selects = ['attEmployeeSelect', 'leaveEmployeeSelect', 'payEmployeeSelect', 'perfEmployeeSelect'];
+        const options = employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+        selects.forEach(id => {
+            let sel = document.getElementById(id);
+            if(sel) sel.innerHTML = options;
+        });
+    }
+
+    // Render Functions
+    function renderEmployees() {
+        const searchTerm = document.getElementById('globalSearch')?.value.toLowerCase() || '';
+        const filtered = employees.filter(e => 
+            e.name.toLowerCase().includes(searchTerm) || 
+            e.department.toLowerCase().includes(searchTerm)
+        );
+        const tbody = document.getElementById('employeeListBody');
+        tbody.innerHTML = filtered.map(emp => `
+            <tr>
+                <td><div class="avatar">${emp.name.charAt(0)}</div></td>
+                <td>${emp.id}</td>
+                <td>${emp.name}</td>
+                <td>${emp.email}</td>
+                <td><span class="status-badge" style="background: var(--accent); color:white;">${emp.department}</span></td>
+                <td><button class="btn-sm btn-danger" onclick="deleteEmployee(${emp.id})"><i class="fas fa-trash"></i> Delete</button></td>
+            </tr>
+        `).join('');
+        refreshSelectors();
+    }
+
+    window.deleteEmployee = function(id) {
+        if(confirm('Delete employee and all associated records?')) {
+            employees = employees.filter(e => e.id !== id);
+            attendances = attendances.filter(a => a.empId !== id);
+            leaves = leaves.filter(l => l.empId !== id);
+            payrolls = payrolls.filter(p => p.empId !== id);
+            performances = performances.filter(p => p.empId !== id);
+            saveAll();
+            renderAll();
+            showToast('Employee deleted successfully');
+        }
+    };
+
+    function renderAttendance() {
+        const tbody = document.getElementById('attendanceListBody');
+        tbody.innerHTML = attendances.map((att, idx) => {
+            let statusColor = att.status === 'Present' ? '#10b981' : att.status === 'Absent' ? '#ef4444' : '#f59e0b';
+            return `
+                <tr>
+                    <td>${getEmpName(att.empId)}</td>
+                    <td>${att.date}</td>
+                    <td><span class="status-badge" style="background: ${statusColor}; color:white;">${att.status}</span></td>
+                    <td><button class="btn-sm btn-danger" onclick="deleteAttendance(${idx})"><i class="fas fa-trash"></i></button></td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    window.deleteAttendance = function(idx) {
+        attendances.splice(idx, 1);
+        saveAll();
+        renderAttendance();
+        refreshCharts();
+        showToast('Attendance record deleted');
+    };
+
+    function renderLeaves() {
+        const tbody = document.getElementById('leaveListBody');
+        tbody.innerHTML = leaves.map((l, idx) => {
+            let statusColor = l.status === 'Approved' ? '#10b981' : l.status === 'Pending' ? '#f59e0b' : '#ef4444';
+            return `
+                <tr>
+                    <td>${getEmpName(l.empId)}</td>
+                    <td>${l.start}</td>
+                    <td>${l.end}</td>
+                    <td>${l.type}</td>
+                    <td><span class="status-badge" style="background: ${statusColor}; color:white;">${l.status}</span></td>
+                    <td>
+                        ${l.status === 'Pending' ? `<button class="btn-sm btn-success" onclick="approveLeave(${idx})"><i class="fas fa-check"></i> Approve</button>` : ''}
+                        <button class="btn-sm btn-danger" onclick="deleteLeave(${idx})"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    window.approveLeave = function(idx) {
+        leaves[idx].status = "Approved";
+        saveAll();
+        renderLeaves();
+        showToast('Leave approved');
+    };
+
+    window.deleteLeave = function(idx) {
+        leaves.splice(idx, 1);
+        saveAll();
+        renderLeaves();
+        showToast('Leave request deleted');
+    };
+
+    function renderPayroll() {
+        const tbody = document.getElementById('payrollListBody');
+        tbody.innerHTML = payrolls.map((p, idx) => `
+            <tr>
+                <td>${getEmpName(p.empId)}</td>
+                <td>${p.month}</td>
+                <td>$${p.salary.toLocaleString()}</td>
+                <td><button class="btn-sm btn-danger" onclick="deletePayroll(${idx})"><i class="fas fa-trash"></i></button></td>
+            </tr>
+        `).join('');
+    }
+
+    window.deletePayroll = function(idx) {
+        payrolls.splice(idx, 1);
+        saveAll();
+        renderPayroll();
+        refreshCharts();
+        showToast('Payroll record deleted');
+    };
+
+    function renderPerformance() {
+        const tbody = document.getElementById('perfListBody');
+        tbody.innerHTML = performances.map((perf, idx) => `
+            <tr>
+                <td>${getEmpName(perf.empId)}</td>
+                <td>⭐ ${perf.rating} / 5.0</td>
+                <td>${perf.comment}</td>
+                <td>${perf.date}</td>
+                <td><button class="btn-sm btn-danger" onclick="deletePerformance(${idx})"><i class="fas fa-trash"></i></button></td>
+            </tr>
+        `).join('');
+    }
+
+    window.deletePerformance = function(idx) {
+        performances.splice(idx, 1);
+        saveAll();
+        renderPerformance();
+        refreshCharts();
+        showToast('Performance record deleted');
+    };
+
+    function refreshCharts() {
+        // Department chart
+        const deptCount = {};
+        employees.forEach(emp => {
+            deptCount[emp.department] = (deptCount[emp.department] || 0) + 1;
+        });
+        
+        if(deptChart) deptChart.destroy();
+        const deptCtx = document.getElementById('deptChart')?.getContext('2d');
+        if(deptCtx) {
+            deptChart = new Chart(deptCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(deptCount),
+                    datasets: [{ label: 'Employees', data: Object.values(deptCount), backgroundColor: '#3b82f6', borderRadius: 8 }]
+                },
+                options: { responsive: true, maintainAspectRatio: true }
+            });
+        }
+
+        // Attendance chart
+        const presentCount = attendances.filter(a => a.status === 'Present').length;
+        const absentCount = attendances.filter(a => a.status === 'Absent').length;
+        const lateCount = attendances.filter(a => a.status === 'Late').length;
+        
+        if(attChart) attChart.destroy();
+        const attCtx = document.getElementById('attChart')?.getContext('2d');
+        if(attCtx) {
+            attChart = new Chart(attCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Absent', 'Late'],
+                    datasets: [{ data: [presentCount, absentCount, lateCount], backgroundColor: ['#10b981', '#ef4444', '#f59e0b'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: true }
+            });
+        }
+    }
+
+    function generateReport() {
+        const totalPayroll = payrolls.reduce((sum, p) => sum + p.salary, 0);
+        const avgRating = performances.length ? (performances.reduce((sum, p) => sum + p.rating, 0) / performances.length).toFixed(1) : 'N/A';
+        const pendingLeaves = leaves.filter(l => l.status === 'Pending').length;
+        const attendanceRate = attendances.length ? ((attendances.filter(a => a.status === 'Present').length / attendances.length) * 100).toFixed(1) : 0;
+        
+        document.getElementById('reportText').innerHTML = `
+            <div style="display: grid; gap: 12px;">
+                <p><i class="fas fa-dollar-sign"></i> <strong>Total Monthly Payroll:</strong> $${totalPayroll.toLocaleString()}</p>
+                <p><i class="fas fa-star"></i> <strong>Average Performance Rating:</strong> ${avgRating} / 5.0</p>
+                <p><i class="fas fa-clock"></i> <strong>Pending Leave Requests:</strong> ${pendingLeaves}</p>
+                <p><i class="fas fa-users"></i> <strong>Total Employees:</strong> ${employees.length}</p>
+                <p><i class="fas fa-calendar-check"></i> <strong>Attendance Rate:</strong> ${attendanceRate}%</p>
+                <p><i class="fas fa-chart-line"></i> <strong>Total Records:</strong> ${attendances.length} Attendances, ${performances.length} Reviews</p>
+            </div>
+        `;
+    }
+
+    function exportToExcel() {
+        const exportData = employees.map(emp => ({
+            ID: emp.id,
+            Name: emp.name,
+            Email: emp.email,
+            Department: emp.department
+        }));
+        const ws = XLSX.utils.json_to_sheet(exportData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Employees");
+        XLSX.writeFile(wb, `HR_Employees_${new Date().toISOString().slice(0,10)}.xlsx`);
+        showToast("Excel export complete!");
+    }
+
+    // CRUD Operations
+    function addEmployee() {
+        const name = document.getElementById('empName').value.trim();
+        const email = document.getElementById('empEmail').value.trim();
+        const dept = document.getElementById('empDepartment').value.trim();
+        if(!name || !email) return showToast("Please fill name and email");
+        employees.push({id: Date.now(), name, email, department: dept || "General"});
+        saveAll();
+        renderAll();
+        document.getElementById('empName').value = '';
+        document.getElementById('empEmail').value = '';
+        document.getElementById('empDepartment').value = '';
+        showToast("Employee added successfully!");
+    }
+
+    function recordAttendance() {
+        const empId = parseInt(document.getElementById('attEmployeeSelect').value);
+        const date = document.getElementById('attDate').value;
+        const status = document.getElementById('attStatus').value;
+        if(!date) return showToast("Please select a date");
+        attendances.push({empId, date, status});
+        saveAll();
+        renderAttendance();
+        refreshCharts();
+        document.getElementById('attDate').value = '';
+        showToast("Attendance recorded!");
+    }
+
+    function applyLeave() {
+        const empId = parseInt(document.getElementById('leaveEmployeeSelect').value);
+        const start = document.getElementById('leaveStart').value;
+        const end = document.getElementById('leaveEnd').value;
+        const type = document.getElementById('leaveType').value;
+        if(!start || !end) return showToast("Please select start and end dates");
+        leaves.push({id: 'l'+Date.now(), empId, start, end, type, status: "Pending"});
+        saveAll();
+        renderLeaves();
+        document.getElementById('leaveStart').value = '';
+        document.getElementById('leaveEnd').value = '';
+        showToast("Leave request submitted!");
+    }
+
+    function addPayroll() {
+        const empId = parseInt(document.getElementById('payEmployeeSelect').value);
+        const salary = parseFloat(document.getElementById('salaryAmount').value);
+        const month = document.getElementById('payMonth').value;
+        if(isNaN(salary) || !month) return showToast("Enter valid salary and month");
+        const existing = payrolls.findIndex(p => p.empId === empId && p.month === month);
+        if(existing !== -1) payrolls[existing] = {empId, month, salary};
+        else payrolls.push({empId, month, salary});
+        saveAll();
+        renderPayroll();
+        refreshCharts();
+        document.getElementById('salaryAmount').value = '';
+        showToast("Payroll updated!");
+    }
+
+    function addPerformance() {
+        const empId = parseInt(document.getElementById('perfEmployeeSelect').value);
+        const rating = parseFloat(document.getElementById('rating').value);
+        const comment = document.getElementById('reviewComment').value.trim() || "No comment";
+        if(isNaN(rating) || rating < 1 || rating > 5) return showToast("Rating must be between 1 and 5");
+        performances.push({empId, rating, comment, date: new Date().toISOString().slice(0,10)});
+        saveAll();
+        renderPerformance();
+        refreshCharts();
+        document.getElementById('rating').value = '';
+        document.getElementById('reviewComment').value = '';
+        showToast("Performance review added!");
+    }
+
+    function renderAll() {
+        renderEmployees();
+        renderAttendance();
+        renderLeaves();
+        renderPayroll();
+        renderPerformance();
+        refreshCharts();
+        generateReport();
+    }
+
+    // Theme Management
+    function toggleTheme() {
+        currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        localStorage.setItem('hr_theme', currentTheme);
+        document.getElementById('themeText').textContent = currentTheme === 'light' ? 'Dark' : 'Light';
+        document.getElementById('themeToggle').innerHTML = currentTheme === 'light' ? '<i class="fas fa-moon"></i> Dark' : '<i class="fas fa-sun"></i> Light';
+        refreshCharts();
+    }
+
+    // Tab Switching
+    function switchTab(tabId) {
+        document.querySelectorAll('.content-pane').forEach(pane => pane.classList.remove('active-pane'));
+        document.getElementById(`${tabId}Pane`).classList.add('active-pane');
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if(btn.getAttribute('data-tab') === tabId) btn.classList.add('active');
+        });
+        if(tabId === 'reports') {
+            refreshCharts();
+            generateReport();
+        }
+    }
+
+    // Login/Logout
+    function doLogin() {
+        const username = document.getElementById('loginUsername').value;
+        const password = document.getElementById('loginPassword').value;
+        if(username === 'admin' && password === 'admin123') {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('dashboardApp').style.display = 'block';
+            loadData();
+            const savedTheme = localStorage.getItem('hr_theme');
+            if(savedTheme) {
+                currentTheme = savedTheme;
+                document.documentElement.setAttribute('data-theme', currentTheme);
+                document.getElementById('themeText').textContent = currentTheme === 'light' ? 'Dark' : 'Light';
+            }
+            showToast("Welcome to HR Nexus!");
+        } else {
+            document.getElementById('loginError').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Invalid credentials! Use admin / admin123';
+        }
+    }
+
+    function logout() {
+        document.getElementById('loginOverlay').style.display = 'flex';
+        document.getElementById('dashboardApp').style.display = 'none';
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
+    }
+
+    // Event Listeners
+    window.onload = () => {
+        document.getElementById('doLoginBtn')?.addEventListener('click', doLogin);
+        document.getElementById('logoutBtnMain')?.addEventListener('click', logout);
+        document.getElementById('addEmployeeBtn')?.addEventListener('click', addEmployee);
+        document.getElementById('recordAttendanceBtn')?.addEventListener('click', recordAttendance);
+        document.getElementById('applyLeaveBtn')?.addEventListener('click', applyLeave);
+        document.getElementById('addPayrollBtn')?.addEventListener('click', addPayroll);
+        document.getElementById('addPerfBtn')?.addEventListener('click', addPerformance);
+        document.getElementById('exportExcel')?.addEventListener('click', exportToExcel);
+        document.getElementById('generateReportBtn')?.addEventListener('click', generateReport);
+        document.getElementById('themeToggle')?.addEventListener('click', toggleTheme);
+        document.getElementById('globalSearch')?.addEventListener('input', () => renderEmployees());
+        
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        document.getElementById('loginPassword')?.addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') doLogin();
+        });
+    };
+</script>
+</body>
+</html>
